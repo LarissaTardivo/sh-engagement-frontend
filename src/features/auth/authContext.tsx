@@ -71,8 +71,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setActiveMissionId = useCallback((id: string) => {
     try { localStorage.setItem(ACTIVE_MISSION_KEY, id) } catch { /* ignore */ }
     setSelectedMissionId(id)
-    // Dados do painel são da missão ativa: recarrega tudo
-    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'public' && q.queryKey[0] !== 'missions' })
+    // Dados do painel são da missão ativa. resetQueries (e não removeQueries) para que as
+    // telas já abertas busquem de novo na hora, com a nova missão no header.
+    queryClient.resetQueries({ predicate: (q) => q.queryKey[0] !== 'public' && q.queryKey[0] !== 'missions' })
   }, [queryClient])
 
   const clearSession = useCallback(() => {
