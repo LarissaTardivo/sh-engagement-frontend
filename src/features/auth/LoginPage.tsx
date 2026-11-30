@@ -15,8 +15,8 @@ export function LoginPage() {
 
   const mutation = useMutation({
     mutationFn: () => loginApi(email, password),
-    onSuccess: (token) => {
-      login(token)
+    onSuccess: ({ token, user }) => {
+      login(token, user)
       navigate('/admin', { replace: true })
     },
     onError: () => {
@@ -40,7 +40,7 @@ export function LoginPage() {
         {/* Logo / Header */}
         <div className="text-center mb-8">
           <img src="/sh-icon.png" alt="SH" className="w-16 h-16 rounded-2xl object-cover mb-4 shadow-lg mx-auto" />
-          <h1 className="text-3xl font-bold text-gray-600">SH GRU - Engajamento</h1>
+          <h1 className="text-3xl font-bold text-gray-600">SH - Engajamento</h1>
         </div>
 
         {/* Card */}

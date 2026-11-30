@@ -7,6 +7,8 @@ import { EventsPage } from './features/events/EventsPage'
 import { EventDetailPage } from './features/events/EventDetailPage'
 import { TeamDetailPage } from './features/teams/TeamDetailPage'
 import { GroupsPage } from './features/groups/GroupsPage'
+import { UsersPage } from './features/users/UsersPage'
+import { MissionsPage } from './features/missions/MissionsPage'
 
 export default function App() {
   return (
@@ -22,6 +24,8 @@ export default function App() {
           <Route path="/admin/events/:id" element={<EventDetailPage />} />
           <Route path="/admin/events/:eventId/teams/:teamId" element={<TeamDetailPage />} />
           <Route path="/admin/groups" element={<GroupsPage />} />
+          <Route path="/admin/users" element={<UsersPage />} />
+          <Route path="/admin/missions" element={<MissionsPage />} />
         </Route>
 
         {/* Fallback */}

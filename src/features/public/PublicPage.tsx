@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { usePublicEvents, usePublicSearch } from './usePublicData'
-import { useCellsWithParticipants, usePrayerGroupsWithParticipants } from '../groups/useGroups'
-import type { CommunityType, TeamWithParticipants, CellWithParticipants, PrayerGroupWithParticipants } from '../../shared/lib/api'
+import { usePublicCells, usePublicEvents, usePublicMissions, usePublicPrayerGroups, usePublicSearch } from './usePublicData'
+import type { CommunityType, Mission, TeamWithParticipants, CellWithParticipants, PrayerGroupWithParticipants } from '../../shared/lib/api'
 
 type SearchType = 'equipe' | 'participante' | 'celula' | 'grupoOracao'
 
@@ -15,6 +14,18 @@ const communityBadgeClasses: Record<CommunityType, string> = {
   OBRA: 'bg-indigo-100 text-indigo-800',
   COMUNIDADE_VIDA: 'bg-emerald-100 text-emerald-800',
   COMUNIDADE_ALIANCA: 'bg-amber-100 text-amber-800',
+}
+
+function MissionBadge({ mission }: { mission?: Mission | null }) {
+  if (!mission) return null
+  return (
+    <span
+      className="inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800"
+      title={`Missão ${mission.name}`}
+    >
+      {mission.code}
+    </span>
+  )
 }
 
 function WhatsAppActions({ link }: { link: string }) {
@@ -82,7 +93,10 @@ function TeamCard({ team }: { team: TeamWithParticipants }) {
             {team.name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-gray-900">{team.name}</h3>
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="font-semibold text-gray-900 truncate">{team.name}</h3>
+            </div>
+            {team.event && <p className="text-xs text-gray-500 truncate">{team.event.name}</p>}
             <p className="text-xs text-gray-500">{team.participants.length} membro{team.participants.length !== 1 ? 's' : ''}</p>
             {team.coordinatorName && <p className="text-xs text-gray-500 mt-0.5">Coord.: {team.coordinatorName}</p>}
           </div>
@@ -115,6 +129,7 @@ function TeamCard({ team }: { team: TeamWithParticipants }) {
                 {p.subscribed && (
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Inscrito</span>
                 )}
+                <MissionBadge mission={p.mission} />
                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${communityBadgeClasses[p.communityType]}`}>{communityLabels[p.communityType]}</span>
               </div>
             </li>
@@ -134,6 +149,7 @@ interface FlatParticipant {
   cell?: string | null
   teamNames: string[]
   subscribed: boolean
+  mission?: Mission
 }
 
 function ParticipantCard({ p }: { p: FlatParticipant }) {
@@ -142,7 +158,10 @@ function ParticipantCard({ p }: { p: FlatParticipant }) {
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-sm shrink-0">{p.name.charAt(0).toUpperCase()}</div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900 truncate">{p.name}</p>
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="text-sm font-semibold text-gray-900 truncate">{p.name}</p>
+            <MissionBadge mission={p.mission} />
+          </div>
           <p className="text-xs text-gray-500 truncate">{p.teamNames.join(' | ')}</p>
           {(p.prayerGroup || p.cell) && (
             <p className="text-xs text-gray-400 truncate">{p.prayerGroup ? `Grupo: ${p.prayerGroup}` : `Célula: ${p.cell}`}</p>
@@ -180,6 +199,7 @@ function GroupCard({ item }: { item: CellWithParticipants | PrayerGroupWithParti
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-gray-900">{item.name}</h3>
+              <MissionBadge mission={item.mission} />
               {item.category && (
                 <span className="inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">{item.category}</span>
               )}
@@ -213,15 +233,18 @@ function GroupCard({ item }: { item: CellWithParticipants | PrayerGroupWithParti
 // ── Page ──────────────────────────────────────────────────────────────────────
 export function PublicPage() {
   const [searchType, setSearchType] = useState<SearchType>('equipe')
+  const [selectedMissionId, setSelectedMissionId] = useState('')
   const [selectedEventId, setSelectedEventId] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const missionFilter = selectedMissionId || undefined
+  const { data: missions = [] } = usePublicMissions()
   const { data: events, isLoading: eventsLoading } = usePublicEvents()
-  const { data: searchData, isLoading: teamLoading } = usePublicSearch(debouncedQ, selectedEventId || undefined)
-  const { data: cells = [], isLoading: cellsLoading } = useCellsWithParticipants()
-  const { data: prayerGroups = [], isLoading: pgLoading } = usePrayerGroupsWithParticipants()
+  const { data: searchData, isLoading: teamLoading } = usePublicSearch(debouncedQ, selectedEventId || undefined, missionFilter)
+  const { data: cells = [], isLoading: cellsLoading } = usePublicCells(missionFilter)
+  const { data: prayerGroups = [], isLoading: pgLoading } = usePublicPrayerGroups(missionFilter)
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -238,17 +261,20 @@ export function PublicPage() {
   const participantMap = new Map<string, FlatParticipant>()
   for (const t of teams) {
     for (const p of t.participants) {
-      const existing = participantMap.get(p.name)
+      // Mesma pessoa = mesmo nome na mesma missão
+      const key = `${p.missionId}:${p.name}`
+      const existing = participantMap.get(key)
       if (existing) {
         if (!existing.teamNames.includes(t.name)) existing.teamNames.push(t.name)
       } else {
-        participantMap.set(p.name, {
+        participantMap.set(key, {
           name: p.name,
           communityType: p.communityType,
           prayerGroup: p.prayerGroup,
           cell: p.cell,
           teamNames: [t.name],
           subscribed: p.subscribed,
+          mission: p.mission,
         })
       }
     }
@@ -304,7 +330,7 @@ export function PublicPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center h-16 gap-3">
             <img src="/sh-icon.png" alt="SH" className="w-9 h-9 rounded-lg object-cover" />
-            <h1 className="text-xl font-bold text-gray-600">SH GRU - Engajamento</h1>
+            <h1 className="text-xl font-bold text-gray-600">SH - Engajamento</h1>
           </div>
         </div>
       </header>
@@ -341,18 +367,33 @@ export function PublicPage() {
               </div>
             </div>
 
-            {/* Evento */}
-            <div className="text-left">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 px-1">Evento</label>
-              <select
-                value={selectedEventId}
-                onChange={e => setSelectedEventId(e.target.value)}
-                className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                disabled={eventsLoading}
-              >
-                <option value="">Todos os eventos</option>
-                {events?.map(ev => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
-              </select>
+            {/* Missão + Evento */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="text-left">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 px-1">Missão</label>
+                <select
+                  value={selectedMissionId}
+                  onChange={e => setSelectedMissionId(e.target.value)}
+                  className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">Todas as missões</option>
+                  {missions.map(m => <option key={m.id} value={m.id}>{m.name} ({m.code})</option>)}
+                </select>
+              </div>
+              <div className="text-left">
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 px-1">Evento</label>
+                <select
+                  value={selectedEventId}
+                  onChange={e => setSelectedEventId(e.target.value)}
+                  className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  disabled={eventsLoading}
+                >
+                  <option value="">Todos os eventos</option>
+                  {events?.map(ev => (
+                    <option key={ev.id} value={ev.id}>{ev.name}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Busca */}
@@ -418,7 +459,7 @@ export function PublicPage() {
 
             {searchType === 'participante' && (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {participants.map(p => <ParticipantCard key={p.name} p={p} />)}
+                {participants.map(p => <ParticipantCard key={`${p.mission?.id}:${p.name}`} p={p} />)}
               </div>
             )}
 

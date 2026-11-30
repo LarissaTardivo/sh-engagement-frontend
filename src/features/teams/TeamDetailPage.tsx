@@ -7,7 +7,20 @@ import { Modal } from '../../shared/components/Modal'
 import { ParticipantForm } from '../participants/ParticipantForm'
 import { useTeam } from './useTeams'
 import { useDeleteParticipant, useUpdateParticipant } from '../participants/useParticipants'
-import type { CommunityType, Participant } from '../../shared/lib/api'
+import type { CommunityType, Mission, Participant } from '../../shared/lib/api'
+import { useAuth } from '../auth/authContext'
+
+function MissionBadge({ mission }: { mission?: Mission }) {
+  if (!mission) return null
+  return (
+    <span
+      className="inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800"
+      title={`Missão ${mission.name}`}
+    >
+      {mission.code}
+    </span>
+  )
+}
 
 const communityLabels: Record<CommunityType, string> = {
   OBRA: 'Obra',
@@ -29,6 +42,10 @@ export function TeamDetailPage() {
   const deleteParticipant = useDeleteParticipant()
   const updateParticipant = useUpdateParticipant()
   const queryClient = useQueryClient()
+  const { user, isSuperAdmin, activeMission } = useAuth()
+
+  // Equipe mista: admin de missão só altera os membros da própria missão
+  const canManage = (p: Participant) => isSuperAdmin || p.missionId === user?.missionId
 
   const handleDeleteParticipant = (id: string, name: string) => {
     if (!window.confirm(`Deseja remover "${name}" da equipe? Esta ação não pode ser desfeita.`))
@@ -107,7 +124,7 @@ export function TeamDetailPage() {
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
-                Adicionar Membro
+                Adicionar Membro{activeMission ? ` (${activeMission.code})` : ''}
               </Button>
             </div>
 
@@ -138,12 +155,15 @@ export function TeamDetailPage() {
                           {(p.prayerGroup || p.cell) && (
                             <p className="text-xs text-gray-500 truncate">{p.prayerGroup ?? p.cell}</p>
                           )}
-                          <span className={`inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${communityBadgeClasses[p.communityType]}`}>
-                            {communityLabels[p.communityType]}
-                          </span>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <MissionBadge mission={p.mission} />
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${communityBadgeClasses[p.communityType]}`}>
+                              {communityLabels[p.communityType]}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      {canManage(p) && <div className="flex items-center gap-2 shrink-0">
                         <label className="flex flex-col items-center gap-0.5 cursor-pointer">
                           <input
                             type="checkbox"
@@ -159,7 +179,7 @@ export function TeamDetailPage() {
                         <button onClick={() => handleDeleteParticipant(p.id, p.name)} disabled={deleteParticipant.isPending} className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
                           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         </button>
-                      </div>
+                      </div>}
                     </div>
                   ))}
                 </div>
@@ -182,7 +202,10 @@ export function TeamDetailPage() {
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-sm shrink-0">{p.name.charAt(0).toUpperCase()}</div>
                               <div>
-                                <p className="text-sm font-medium text-gray-900">{p.name}</p>
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-medium text-gray-900">{p.name}</p>
+                                  <MissionBadge mission={p.mission} />
+                                </div>
                                 {(p.prayerGroup || p.cell) && <p className="text-xs text-gray-500">{p.prayerGroup ?? p.cell}</p>}
                               </div>
                             </div>
@@ -194,16 +217,17 @@ export function TeamDetailPage() {
                             <input
                               type="checkbox"
                               checked={p.subscribed}
+                              disabled={!canManage(p)}
                               onChange={() => updateParticipant.mutate({ id: p.id, teamId: teamId!, payload: { subscribed: !p.subscribed } })}
-                              className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                              className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                             />
                           </td>
                           <td className="px-6 py-4 text-right">
-                            <div className="flex items-center justify-end gap-1">
+                            {canManage(p) && <div className="flex items-center justify-end gap-1">
                               <button onClick={() => handleDeleteParticipant(p.id, p.name)} disabled={deleteParticipant.isPending} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Remover membro">
                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                               </button>
-                            </div>
+                            </div>}
                           </td>
                         </tr>
                       ))}

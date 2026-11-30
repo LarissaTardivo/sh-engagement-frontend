@@ -8,9 +8,12 @@ import { useEvent } from './useEvents'
 import { useDeleteTeam } from '../teams/useTeams'
 import { useQueryClient } from '@tanstack/react-query'
 import type { TeamWithCount } from '../../shared/lib/api'
+import { useAuth } from '../auth/authContext'
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>()
+  // Equipes são criadas/editadas só pelo super admin; admins de missão engajam membros nelas
+  const { isSuperAdmin } = useAuth()
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [editingTeam, setEditingTeam] = useState<TeamWithCount | null>(null)
   const { data: event, isLoading, isError } = useEvent(id!)
@@ -72,12 +75,14 @@ export function EventDetailPage() {
                 <h2 className="text-base sm:text-lg font-semibold text-gray-900">Equipes</h2>
                 <p className="text-sm text-gray-500">{event.teams.length} equipe{event.teams.length !== 1 ? 's' : ''}</p>
               </div>
-              <Button variant="primary" onClick={() => setCreateModalOpen(true)}>
-                <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                <span className="hidden sm:inline">Nova Equipe</span>
-              </Button>
+              {isSuperAdmin && (
+                <Button variant="primary" onClick={() => setCreateModalOpen(true)}>
+                  <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span className="hidden sm:inline">Nova Equipe</span>
+                </Button>
+              )}
             </div>
 
             {event.teams.length === 0 && (
@@ -88,7 +93,9 @@ export function EventDetailPage() {
                   </svg>
                 </div>
                 <h3 className="text-lg font-semibold text-gray-700 mb-1">Nenhuma equipe ainda</h3>
-                <p className="text-gray-500 text-sm">Crie a primeira equipe clicando em "Nova Equipe".</p>
+                <p className="text-gray-500 text-sm">
+                  {isSuperAdmin ? 'Crie a primeira equipe clicando em "Nova Equipe".' : 'As equipes são criadas pelo super admin.'}
+                </p>
               </div>
             )}
 
@@ -115,7 +122,7 @@ export function EventDetailPage() {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      {isSuperAdmin && <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => setEditingTeam(team)}
                           className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -135,7 +142,7 @@ export function EventDetailPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                           </svg>
                         </button>
-                      </div>
+                      </div>}
                     </div>
                     <div className="mt-4 flex items-center justify-between">
                       <span className="text-sm text-gray-500">

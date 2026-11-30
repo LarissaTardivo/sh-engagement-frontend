@@ -6,8 +6,11 @@ import { Modal } from '../../shared/components/Modal'
 import { EventForm } from './EventForm'
 import { useEvents, useDeleteEvent } from './useEvents'
 import type { Event } from '../../shared/lib/api'
+import { useAuth } from '../auth/authContext'
 
 export function EventsPage() {
+  // Eventos são criados/editados só pelo super admin; admins de missão só engajam membros
+  const { isSuperAdmin } = useAuth()
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<Event | null>(null)
   const { data: events, isLoading, isError } = useEvents()
@@ -28,14 +31,16 @@ export function EventsPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Eventos</h1>
-            <p className="text-sm text-gray-500 mt-0.5 hidden sm:block">Gerencie os eventos e suas equipes</p>
+            <p className="text-sm text-gray-500 mt-0.5 hidden sm:block">
+              {isSuperAdmin ? 'Gerencie os eventos e suas equipes' : 'Escolha um evento para engajar os membros da sua missão'}
+            </p>
           </div>
-          <Button variant="primary" onClick={() => setCreateModalOpen(true)}>
+          {isSuperAdmin && <Button variant="primary" onClick={() => setCreateModalOpen(true)}>
             <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             <span className="hidden sm:inline">Novo Evento</span>
-          </Button>
+          </Button>}
         </div>
 
         {isLoading && (
@@ -61,7 +66,9 @@ export function EventsPage() {
               </svg>
             </div>
             <h3 className="text-lg font-semibold text-gray-700 mb-1">Nenhum evento encontrado</h3>
-            <p className="text-gray-500 text-sm">Crie seu primeiro evento clicando em "Novo Evento".</p>
+            <p className="text-gray-500 text-sm">
+              {isSuperAdmin ? 'Crie seu primeiro evento clicando em "Novo Evento".' : 'Os eventos são criados pelo super admin.'}
+            </p>
           </div>
         )}
 
@@ -79,7 +86,7 @@ export function EventsPage() {
                       <p className="text-sm text-gray-500 mt-1 line-clamp-2">{event.description}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  {isSuperAdmin && <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => setEditingEvent(event)}
                       className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -99,7 +106,7 @@ export function EventsPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                       </svg>
                     </button>
-                  </div>
+                  </div>}
                 </div>
                 <div className="mt-4">
                   <Link

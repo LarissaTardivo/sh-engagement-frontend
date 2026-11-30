@@ -10,7 +10,7 @@ export function useCells() {
 }
 
 export function useCellsWithParticipants() {
-  return useQuery({ queryKey: ['cells', 'withParticipants'], queryFn: getCellsWithParticipants })
+  return useQuery({ queryKey: ['cells', 'withParticipants'], queryFn: () => getCellsWithParticipants() })
 }
 
 export function useCreateCell() {
@@ -42,7 +42,7 @@ export function usePrayerGroups() {
 }
 
 export function usePrayerGroupsWithParticipants() {
-  return useQuery({ queryKey: ['prayerGroups', 'withParticipants'], queryFn: getPrayerGroupsWithParticipants })
+  return useQuery({ queryKey: ['prayerGroups', 'withParticipants'], queryFn: () => getPrayerGroupsWithParticipants() })
 }
 
 export function useCreatePrayerGroup() {
