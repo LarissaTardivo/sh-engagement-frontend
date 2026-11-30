@@ -39,8 +39,8 @@ export function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo / Header */}
         <div className="text-center mb-8">
-          <img src="/sh-icon.png" alt="SH" className="w-16 h-16 rounded-2xl object-cover mb-4 shadow-lg mx-auto" />
-          <h1 className="text-3xl font-bold text-gray-600">SH - Engajamento</h1>
+          <img src="/logo-engajamento-sh.png" alt="Engajamento SH" className="w-16 h-16 rounded-full object-contain mb-4 shadow-lg mx-auto" />
+          <h1 className="text-3xl font-bold text-gray-600">Engajamentos Regional SP</h1>
         </div>
 
         {/* Card */}

@@ -329,8 +329,8 @@ export function PublicPage() {
       <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center h-16 gap-3">
-            <img src="/sh-icon.png" alt="SH" className="w-9 h-9 rounded-lg object-cover" />
-            <h1 className="text-xl font-bold text-gray-600">SH - Engajamento</h1>
+            <img src="/logo-engajamento-sh.png" alt="Engajamento SH" className="w-9 h-9 rounded-full object-contain" />
+            <h1 className="text-xl font-bold text-gray-600">Engajamentos Regional SP</h1>
           </div>
         </div>
       </header>

@@ -109,8 +109,8 @@ export function Navbar() {
             to="/admin"
             className="flex items-center gap-2 text-gray-600 font-bold text-lg hover:text-gray-800 transition-colors"
           >
-            <img src="/sh-icon.png" alt="SH" className="w-8 h-8 rounded-lg object-cover" />
-            <span className="hidden sm:inline">SH - Engajamento</span>
+            <img src="/logo-engajamento-sh.png" alt="Engajamento SH" className="w-8 h-8 rounded-full object-contain" />
+            <span className="hidden sm:inline">Engajamentos Regional SP</span>
           </Link>
 
           {/* Missão ativa: fixa para admin de missão, selecionável para super admin */}
