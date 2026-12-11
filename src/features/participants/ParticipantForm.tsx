@@ -7,6 +7,8 @@ import type { CommunityType, Participant } from '../../shared/lib/api'
 
 interface ParticipantFormProps {
   teamId: string
+  /** Evento da equipe: só mostra as equipes deste evento em "Engajado(a)" */
+  eventId: string
   onSuccess: () => void
   participant?: Participant
 }
@@ -187,7 +189,7 @@ function NameSelect({
   )
 }
 
-export function ParticipantForm({ teamId, onSuccess, participant }: ParticipantFormProps) {
+export function ParticipantForm({ teamId, eventId, onSuccess, participant }: ParticipantFormProps) {
   const [communityType, setCommunityType] = useState<CommunityType | ''>(participant?.communityType ?? '')
   const [prayerGroup, setPrayerGroup] = useState(participant?.prayerGroup ?? '')
   const [cell, setCell] = useState(participant?.cell ?? '')
@@ -222,7 +224,7 @@ export function ParticipantForm({ teamId, onSuccess, participant }: ParticipantF
   const groupedMap = new Map<string, { teamNames: string[]; communityType: CommunityType; groups: Set<string> }>()
   for (const p of participantSources) {
     const entry = groupedMap.get(p.name) ?? { teamNames: [], communityType: p.communityType, groups: new Set<string>() }
-    if (p.team && !entry.teamNames.includes(p.team.name)) entry.teamNames.push(p.team.name)
+    if (p.team && p.team.eventId === eventId && !entry.teamNames.includes(p.team.name)) entry.teamNames.push(p.team.name)
     entry.groups.add(p.groupName)
     groupedMap.set(p.name, entry)
   }

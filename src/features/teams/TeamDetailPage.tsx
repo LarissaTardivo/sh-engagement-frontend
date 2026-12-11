@@ -243,6 +243,7 @@ export function TeamDetailPage() {
       <Modal isOpen={addModalOpen} onClose={() => setAddModalOpen(false)} title="Adicionar Membro">
         <ParticipantForm
           teamId={teamId!}
+          eventId={eventId!}
           onSuccess={() => {
             setAddModalOpen(false)
             queryClient.invalidateQueries({ queryKey: ['teams', teamId] })

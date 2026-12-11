@@ -178,15 +178,25 @@ function ParticipantCard({ p }: { p: FlatParticipant }) {
   )
 }
 
+/** Sem evento filtrado, prefixa a equipe com o nome do evento para não misturar serviços de eventos diferentes. */
+function teamLabel(teamName: string, eventName: string | undefined, showEvent: boolean) {
+  return showEvent && eventName ? `${eventName} › ${teamName}` : teamName
+}
+
 // ── Célula / Grupo de Oração ───────────────────────────────────────────────────
-function GroupCard({ item }: { item: CellWithParticipants | PrayerGroupWithParticipants }) {
+function GroupCard({ item, eventNames }: {
+  item: CellWithParticipants | PrayerGroupWithParticipants
+  /** id → nome do evento; null quando um evento já está selecionado no filtro */
+  eventNames: Map<string, string> | null
+}) {
   const engaged = item.participants.filter(p => p.team !== null)
 
   // Agrupar por nome — mesma pessoa pode estar em várias equipes
   const grouped = new Map<string, { communityType: CommunityType; teams: string[] }>()
   for (const p of engaged) {
     const entry = grouped.get(p.name) ?? { communityType: p.communityType, teams: [] }
-    if (!entry.teams.includes(p.team!.name)) entry.teams.push(p.team!.name)
+    const label = teamLabel(p.team!.name, eventNames?.get(p.team!.eventId), !!eventNames)
+    if (!entry.teams.includes(label)) entry.teams.push(label)
     grouped.set(p.name, entry)
   }
   const members = Array.from(grouped.entries()).sort(([a], [b]) => a.localeCompare(b))
@@ -254,25 +264,28 @@ export function PublicPage() {
 
   const q = debouncedQ.toLowerCase().trim()
 
+  const eventNames = selectedEventId ? null : new Map((events ?? []).map(ev => [ev.id, ev.name]))
+
   // Equipe results
   const teams: TeamWithParticipants[] = searchData?.teams ?? []
 
   // Participante results — agrupar por nome, unir equipes
   const participantMap = new Map<string, FlatParticipant>()
   for (const t of teams) {
+    const label = teamLabel(t.name, t.event?.name, !selectedEventId)
     for (const p of t.participants) {
       // Mesma pessoa = mesmo nome na mesma missão
       const key = `${p.missionId}:${p.name}`
       const existing = participantMap.get(key)
       if (existing) {
-        if (!existing.teamNames.includes(t.name)) existing.teamNames.push(t.name)
+        if (!existing.teamNames.includes(label)) existing.teamNames.push(label)
       } else {
         participantMap.set(key, {
           name: p.name,
           communityType: p.communityType,
           prayerGroup: p.prayerGroup,
           cell: p.cell,
-          teamNames: [t.name],
+          teamNames: [label],
           subscribed: p.subscribed,
           mission: p.mission,
         })
@@ -465,13 +478,13 @@ export function PublicPage() {
 
             {searchType === 'celula' && (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredCells.map(c => <GroupCard key={c.id} item={c} />)}
+                {filteredCells.map(c => <GroupCard key={c.id} item={c} eventNames={eventNames} />)}
               </div>
             )}
 
             {searchType === 'grupoOracao' && (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredGroups.map(g => <GroupCard key={g.id} item={g} />)}
+                {filteredGroups.map(g => <GroupCard key={g.id} item={g} eventNames={eventNames} />)}
               </div>
             )}
           </>
